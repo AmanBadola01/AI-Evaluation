@@ -1,0 +1,162 @@
+[
+  {
+    "input": "What is the international daily meal reimbursement cap in Travel Policy v4?",
+    "expected_output": "The international meal reimbursement cap is $85 per day with itemized receipts.",
+    "context": "Travel Policy v4: Domestic meal allowance is $65/day. International meal allowance is $85/day with itemized receipts."
+  },
+  {
+    "input": "How often are production database encryption keys rotated under Security Policy Section 4.2?",
+    "expected_output": "Production KMS database encryption keys rotate automatically every 90 days and rotation events are logged to the immutable audit log.",
+    "context": "Security Policy Section 4.2: Production KMS data encryption keys rotate automatically every 90 days. All rotation events are written to the immutable audit log."
+  },
+  {
+    "input": "What was Meridian Logistics Q3 operating margin and when did the Columbus hub open?",
+    "expected_output": "Meridian Logistics Q3 operating margin was 14.2%, up from 11.8% in Q2, and the Columbus distribution hub opened on 14 September 2026.",
+    "context": "Meridian Q3 10-Q excerpt: Operating margin was 14.2% in Q3 compared with 11.8% in Q2. The Columbus distribution hub opened on 14 September 2026."
+  },
+  {
+    "input": "What is the default trace retention window and what archival option exists?",
+    "expected_output": "Traces are retained for 30 days by default, with an optional cold storage archive for older traces.",
+    "context": "Observability Spec 3.1: Store traces for 30 days by default (configurable). Auto-delete older traces, with an option to archive to cold storage."
+  },
+  {
+    "input": "How many requests per variant are required before declaring an A/B test winner?",
+    "expected_output": "At least 100 requests per variant are required before declaring a statistically significant winner.",
+    "context": "Experimentation Guide: Compute a two-sample t-test and require 100+ requests per variant for reliable winner declaration."
+  },
+  {
+    "input": "What HTTP status code and response time target apply to POST /api/traces?",
+    "expected_output": "POST /api/traces returns HTTP 202 Accepted immediately in under 50 ms and processes traces asynchronously.",
+    "context": "API Contract 3.1: POST /api/traces must respond in under 50 ms using async background processing and return 202 immediately."
+  },
+  {
+    "input": "How is per-request LLM cost calculated in the platform?",
+    "expected_output": "Per-request cost is (input_tokens / 1000) * input_price_per_1k + (output_tokens / 1000) * output_price_per_1k.",
+    "context": "Billing Spec 3.5: Calculate per-request cost from (input_tokens / 1000) * model_input_price + (output_tokens / 1000) * model_output_price."
+  },
+  {
+    "input": "What is the difference between SUPPORTED, NOT_SUPPORTED, and CONTRADICTED claims?",
+    "expected_output": "SUPPORTED means found in context, NOT_SUPPORTED means absent from context (hallucinated), and CONTRADICTED means context states something different.",
+    "context": "Hallucination Spec 3.7: Classify each claim as SUPPORTED (found in context), NOT_SUPPORTED (not in context), or CONTRADICTED (context says something different)."
+  },
+  {
+    "input": "When does evaluation regression detection flag a run as REGRESSION?",
+    "expected_output": "A run is flagged as REGRESSION if any evaluation metric drops by more than 5% compared to the baseline run.",
+    "context": "Evaluation Spec 3.3: Compare each new run against the baseline run; if any metric drops by > 5%, flag as REGRESSION."
+  },
+  {
+    "input": "How is P95 latency defined?",
+    "expected_output": "P95 is the 95th percentile latency value below which 95% of requests fall, not the average.",
+    "context": "Latency Spec: Compute P50 (median), P95 (95th percentile), and P99 (99th percentile). P95 is the value below which 95% of requests fall."
+  },
+  {
+    "input": "What happens when a non-RAG trace without source context is evaluated for hallucinations?",
+    "expected_output": "Hallucination detection is skipped for traces that do not include source context in metadata.",
+    "context": "Hallucination Spec 3.7: Applies only to RAG-style traces where source context is available in trace metadata; skipped otherwise."
+  },
+  {
+    "input": "Which Python decorator integrates LLM call tracing into an application?",
+    "expected_output": "The @trace_llm decorator wraps an LLM-calling function to capture prompt, response, model, tokens, latency, and metadata.",
+    "context": "SDK Guide: Provide a @trace_llm(metadata={...}) decorator wrapping any LLM-calling function."
+  },
+  {
+    "input": "Classify urgency (low, normal, urgent): Production SSO SAML login is failing for all enterprise users with an expired certificate error.",
+    "expected_output": "urgent",
+    "context": null
+  },
+  {
+    "input": "Classify urgency (low, normal, urgent): Can we update the footer copyright year from 2025 to 2026 next sprint?",
+    "expected_output": "low",
+    "context": null
+  },
+  {
+    "input": "Classify urgency (low, normal, urgent): CSV export includes extra trailing spaces on account names for one customer.",
+    "expected_output": "normal",
+    "context": null
+  },
+  {
+    "input": "Classify sentiment (positive, neutral, negative): The new latency chart helped us spot a 4-second vector search bottleneck in five minutes.",
+    "expected_output": "positive",
+    "context": null
+  },
+  {
+    "input": "Classify sentiment (positive, neutral, negative): Billing failed twice and support has not replied in 48 hours.",
+    "expected_output": "negative",
+    "context": null
+  },
+  {
+    "input": "Classify sentiment (positive, neutral, negative): Exported the monthly usage report as JSON.",
+    "expected_output": "neutral",
+    "context": null
+  },
+  {
+    "input": "Summarize the renewal and termination terms: Northwind MSA renews annually unless cancelled 60 days before December 31; convenience termination requires 45 days notice and liability is capped at 12 months of fees.",
+    "expected_output": "The agreement renews annually unless cancelled 60 days prior to December 31, allows termination for convenience with 45 days notice, and caps liability at 12 months of fees.",
+    "context": "Northwind MSA: Annual renewal unless cancelled 60 days before Dec 31. Termination for convenience: 45 days written notice. Liability cap: 12 months of paid fees."
+  },
+  {
+    "input": "Summarize the incident root cause: At 08:12 UTC a vector index rebuild doubled HNSW probe count, raising RAG retrieval latency from 180 ms to 2,400 ms until reverted at 08:47 UTC.",
+    "expected_output": "A vector index rebuild at 08:12 UTC doubled HNSW probes and pushed RAG retrieval latency from 180 ms to 2,400 ms until reverted 35 minutes later at 08:47 UTC.",
+    "context": "Incident #412: At 08:12 UTC vector index rebuild doubled HNSW probe count, increasing retrieval latency from 180 ms to 2,400 ms; reverted at 08:47 UTC."
+  },
+  {
+    "input": "Summarize the Q4 operations action items: Migrate billing webhooks to idempotency keys by Dec 12 (Priya) and reduce embedding batch size to cut timeouts by Dec 18 (Devon).",
+    "expected_output": "Priya will migrate billing webhooks to idempotency keys by Dec 12, and Devon will reduce embedding batch size to cut timeouts by Dec 18.",
+    "context": "Q4 Ops Review: Action 1 - Migrate billing webhooks to idempotency keys (Priya, Dec 12). Action 2 - Reduce embedding batch size to cut timeouts (Devon, Dec 18)."
+  },
+  {
+    "input": "Write a read-only PostgreSQL query to count failed traces per model in the last 24 hours.",
+    "expected_output": "SELECT model, COUNT(*) AS failed_count FROM traces WHERE status <> 'success' AND timestamp >= NOW() - INTERVAL '24 hours' GROUP BY model ORDER BY failed_count DESC;",
+    "context": null
+  },
+  {
+    "input": "Write a read-only PostgreSQL query to list the top 5 most expensive traces.",
+    "expected_output": "SELECT trace_id, model, estimated_cost, timestamp FROM traces ORDER BY estimated_cost DESC LIMIT 5;",
+    "context": null
+  },
+  {
+    "input": "Explain why a PostgreSQL GIN index on metadata JSONB speeds up feature filtering.",
+    "expected_output": "A GIN index maps JSONB keys and values directly to matching rows so queries filtering metadata->>'feature' avoid scanning every row in the table.",
+    "context": null
+  },
+  {
+    "input": "What does HTTP 429 indicate when calling the Gemini API and how should a backend handle it?",
+    "expected_output": "HTTP 429 indicates rate limit exhaustion; the backend should retry with exponential backoff and jitter up to a bounded retry count.",
+    "context": null
+  },
+  {
+    "input": "What is the monthly budget alert sequence specified in the cost management requirements?",
+    "expected_output": "Budget alerts trigger at configurable thresholds of 50% consumed, 80% consumed, and 100% budget exceeded.",
+    "context": "Cost Spec 3.5: Alert at configurable thresholds: 50% budget consumed, 80% budget consumed, 100% budget exceeded."
+  },
+  {
+    "input": "What is sticky session assignment in prompt A/B testing?",
+    "expected_output": "Sticky session assignment ensures all requests sharing the same session_id are consistently routed to the same prompt variant A or B.",
+    "context": "A/B Testing Spec 3.4: Assignment is sticky per user session when session_id is present in metadata."
+  },
+  {
+    "input": "What is the SLA uptime guarantee and service credit for Enterprise tier in CloudSLA v2?",
+    "expected_output": "Enterprise tier guarantees 99.95% monthly uptime and provides a 10% monthly fee credit if uptime drops below 99.95%.",
+    "context": "CloudSLA v2: Enterprise plan guarantees 99.95% monthly uptime; breaches under 99.95% qualify for a 10% monthly invoice credit."
+  },
+  {
+    "input": "How many days of paid parental leave does Handbook Section 6 provide?",
+    "expected_output": "Handbook Section 6 provides 16 weeks of paid parental leave within the first 12 months following birth or adoption.",
+    "context": "Employee Handbook Section 6: Eligible employees receive 16 weeks of 100% paid parental leave usable within 12 months of birth or adoption."
+  },
+  {
+    "input": "What is the maximum payload size and timeout for webhook alert delivery?",
+    "expected_output": "Webhook payloads are capped at 64 KB with a 5-second delivery timeout.",
+    "context": "Webhook Spec: Outbound alert webhook payloads must not exceed 64 KB and use a 5-second HTTP request timeout."
+  },
+  {
+    "input": "What Python library computes the two-sample t-test p-value for A/B prompt testing?",
+    "expected_output": "scipy.stats (specifically ttest_ind) computes the two-sample t-test p-value for comparing variants.",
+    "context": "Tech Stack 4: Use scipy.stats for two-sample t-test significance and numpy for percentile calculations."
+  },
+  {
+    "input": "List the four status values an alert can hold or transition through in the alert panel.",
+    "expected_output": "Alerts transition across open, acknowledged, and resolved statuses (with active alerts displayed by unread count).",
+    "context": "Alert Spec 3.9: Triggered alerts track status as open, acknowledged, or resolved with timestamps."
+  }
+]

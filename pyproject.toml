@@ -1,0 +1,25 @@
+[project]
+name = "ai-eval-langfuse"
+version = "0.2.0"
+description = "Standalone dataset evaluation runner powered by self-hosted Langfuse and Google Gemini"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+plugins = ["pydantic.mypy"]
+mypy_path = "."
+explicit_package_bases = true
