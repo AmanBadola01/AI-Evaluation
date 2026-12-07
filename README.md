@@ -30,7 +30,7 @@ This repository evaluates test datasets (`sample_data/eval_dataset.json`) agains
    ```powershell
    docker compose up -d
    ```
-3. Open **http://localhost:3100** and sign in with the bootstrapped credentials from `.env` (`admin@local.dev` / `admin1234`).
+3. Open **http://localhost:3100**.
    - Your project (`AI Eval Datasets`) and API keys (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`) are auto-created on first boot.
 
 ## 2. Configure Your Gemini API Key
