@@ -1,81 +1,79 @@
-# AI Eval — Standalone Langfuse Evaluation Workspace
+# AI Eval — Langfuse & MLflow Evaluation Workspace
 
-This repository evaluates test datasets (`sample_data/eval_dataset.json`) against Google Gemini and streams all traces, token usage, latency, and scores into a **self-hosted Langfuse** instance running in Docker.
+Evaluate `sample_data/eval_dataset.json` against Google Gemini using either **self-hosted Langfuse** (Docker) or **MLflow GenAI** (local SQLite).
 
-## Project Layout
+## 1. Initial Setup (Required for Both Frameworks)
 
-```text
-.
-├── .env                  # Local config (Gemini key + Langfuse Docker credentials)
-├── .env.example          # Template environment file
-├── docker-compose.yml    # Self-hosted Langfuse stack (web, worker, postgres, clickhouse, redis, minio)
-├── pyproject.toml        # pytest, ruff, mypy config
-├── requirements.txt      # Python dependencies
-├── sample_data/
-│   ├── eval_dataset.json # Golden evaluation dataset (RAG Q&A, classification, summarization)
-│   └── seed_traces.json  # Preserved sample trace dataset
-├── evals/
-│   ├── config.py         # Typed Pydantic settings
-│   ├── langfuse_client.py# Langfuse client initialization
-│   ├── llm_task.py       # Gemini task instrumented with Langfuse generations
-│   ├── evaluators.py     # Local deterministic evaluators (exact_match, non_empty)
-│   ├── upload_dataset.py # CLI to upload eval_dataset.json to Langfuse
-│   └── run_experiment.py # CLI to execute experiments against Langfuse datasets
-```
+1. Create `.env` from `.env.example` and set your real `GEMINI_API_KEY`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   ```env
+   GEMINI_API_KEY=your-real-gemini-api-key
+   ```
 
-## 1. Start Self-Hosted Langfuse (Docker)
+2. Create and activate the virtual environment, then install dependencies:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
 
-1. Start Docker Desktop.
-2. Boot the Langfuse stack:
+---
+
+## 2. Run with Langfuse (Self-Hosted Docker)
+
+1. Start **Docker Desktop**, then boot the Langfuse stack:
    ```powershell
    docker compose up -d
    ```
-3. Open **http://localhost:3100**.
-   - Your project (`AI Eval Datasets`) and API keys (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`) are auto-created on first boot.
 
-## 2. Configure Your Gemini API Key
+2. Open **http://localhost:3100** in your browser.
 
-Edit `.env` and set your real `GEMINI_API_KEY`:
+3. Upload the dataset and run evaluations:
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
 
-```env
-GEMINI_API_KEY=your-real-gemini-api-key
-```
+   # 1. Upload sample_data/eval_dataset.json to Langfuse (idempotent)
+   python -m evals.upload_dataset
 
-## 3. Upload Dataset & Run Experiments
+   # 2. Run a full experiment with Gemini
+   python -m evals.run_experiment --name "gemini-3.5-flash-lite-baseline"
 
-Activate the virtual environment and run:
+   # 3. (Optional) Send 6 default-environment sample traces for dashboard tabs
+   python -m evals.run_sample_traces
+   ```
 
-```powershell
-.\.venv\Scripts\Activate.ps1
+4. Inspect results at **http://localhost:3100 → Datasets → ai-eval-golden-dataset** (compare runs, latency, tokens, and scores; optionally attach **LLM-as-a-Judge** evaluators under **Project Settings → LLM Connections** and **Evaluators**).
 
-# 1. Upload sample_data/eval_dataset.json to Langfuse (idempotent)
-python -m evals.upload_dataset
+5. Stop the Docker stack later when done:
+   ```powershell
+   docker compose down
+   ```
 
-# 2. Run an experiment with Gemini
-python -m evals.run_experiment --name "gemini-3.5-flash-lite-baseline"
+---
 
-# 3. (Optional) Populate default-environment sample traces for Home/Tracing/Sessions/Users/Scores tabs
-python -m evals.run_sample_traces
-```
+## 3. Run with MLflow (Local SQLite — No Docker Needed)
 
-Open **http://localhost:3100 → Datasets → ai-eval-golden-dataset** to inspect traces, latency, tokens, and compare runs side by side.
+1. Activate the virtual environment and register the same dataset in `mlflow.db`:
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   python -m mlflow_evals.upload_dataset
+   ```
 
-## 4. Enable LLM-as-a-Judge in Langfuse UI
+2. Run the MLflow GenAI evaluation:
+   ```powershell
+   # Quick pilot run (3 questions)
+   python -m mlflow_evals.run_experiment --name "gemini-quick-test" --limit 3
 
-1. In Langfuse UI, go to **Project Settings → LLM Connections** and add your Gemini / OpenAI-compatible API key.
-2. Go to **Evaluators** and attach managed or custom **LLM-as-a-Judge** evaluators (such as *Faithfulness / Hallucination* using `metadata.context`, or *Correctness* against `expected_output`).
-3. Re-run `python -m evals.run_experiment` — Langfuse will automatically score every run in the background.
+   # Full dataset run (all 32 questions)
+   python -m mlflow_evals.run_experiment --name "gemini-mlflow-baseline"
 
-## 5. Instrumenting a Live AI Project Later
+   # (Optional) Log 6 sample traces with user/session metadata and feedback
+   python -m mlflow_evals.run_sample_traces
+   ```
 
-When you are ready to monitor another live AI application:
-1. In **http://localhost:3100**, create a **new Project** (e.g., `live-rag-app`) to get its dedicated `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`.
-2. In that live project, install `langfuse`, set `LANGFUSE_BASE_URL=http://localhost:3100` + the new keys, and wrap its LLM calls with `@observe()`.
-
-## Verification Commands
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe -m mypy evals tests
-```
+3. Start the MLflow UI and open **http://localhost:5000** (select the **`ai-eval-gemini`** experiment to inspect **Runs**, **Traces**, **Assessments**, and **Datasets**):
+   ```powershell
+   mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
+   ```

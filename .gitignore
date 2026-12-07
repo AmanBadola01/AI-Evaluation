@@ -13,9 +13,8 @@ venv/
 *.local.env
 CREDENTIALS.md
 
-# Tests & local MLflow experiment code/artifacts
+# Tests & local MLflow runtime store/artifacts
 tests/
-mlflow_evals/
 mlruns/
 mlartifacts/
 mlflow.db
