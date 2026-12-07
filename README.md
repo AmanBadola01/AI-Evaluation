@@ -21,8 +21,6 @@ This repository evaluates test datasets (`sample_data/eval_dataset.json`) agains
 │   ├── evaluators.py     # Local deterministic evaluators (exact_match, non_empty)
 │   ├── upload_dataset.py # CLI to upload eval_dataset.json to Langfuse
 │   └── run_experiment.py # CLI to execute experiments against Langfuse datasets
-└── tests/
-    └── test_evals.py     # Unit tests (mocked Gemini & Langfuse)
 ```
 
 ## 1. Start Self-Hosted Langfuse (Docker)
