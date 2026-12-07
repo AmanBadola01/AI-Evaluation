@@ -68,9 +68,6 @@ Evaluate `sample_data/eval_dataset.json` against Google Gemini using either **se
 
    # Full dataset run (all 32 questions)
    python -m mlflow_evals.run_experiment --name "gemini-mlflow-baseline"
-
-   # (Optional) Log 6 sample traces with user/session metadata and feedback
-   python -m mlflow_evals.run_sample_traces
    ```
 
 3. Start the MLflow UI and open **http://localhost:5000** (select the **`ai-eval-gemini`** experiment to inspect **Runs**, **Traces**, **Assessments**, and **Datasets**):

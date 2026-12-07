@@ -15,6 +15,7 @@ CREDENTIALS.md
 
 # Tests & local MLflow runtime store/artifacts
 tests/
+mlflow_evals/run_sample_traces.py
 mlruns/
 mlartifacts/
 mlflow.db
