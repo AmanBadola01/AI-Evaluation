@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>AI Evaluation Workspace</title>
+  <link rel="stylesheet" href="/dashboard-assets/styles.css">
+  <script src="/dashboard-assets/app.js" defer></script>
+  <script src="/dashboard-assets/traces.js" defer></script>
+  <script src="/dashboard-assets/evals.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="/dashboard" aria-label="AI Evaluation Workspace home">
+        <span class="brand-mark">AE</span>
+        <span>AI Evaluation</span>
+      </a>
+      <span class="product-tag">MLflow workspace</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">EVALUATION OVERVIEW</p>
+          <h1>Workspace</h1>
+          <p class="intro-copy">Browse the prepared datasets and review recorded evaluation runs.</p>
+        </div>
+        <p id="connection-status" class="connection-status" role="status">Connecting…</p>
+      </section>
+
+      <section class="summary-grid" aria-label="Workspace totals">
+        <article class="summary-card">
+          <span class="summary-label">Evaluation cases</span>
+          <strong id="evaluation-count" class="summary-value">—</strong>
+          <span class="summary-note">Prepared golden dataset</span>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Seed traces</span>
+          <strong id="trace-count" class="summary-value">—</strong>
+          <span class="summary-note">Prepared trace examples</span>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Recent runs</span>
+          <strong id="run-count" class="summary-value">—</strong>
+          <span class="summary-note">Latest MLflow evaluations</span>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Trace latency P50</span>
+          <strong id="latency-p50" class="summary-value">--</strong>
+          <span id="latency-note" class="summary-note">P90 -- / P95 --</span>
+        </article>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">DATA</p>
+            <h2>Prepared datasets</h2>
+          </div>
+          <p class="section-note">Select a dataset to browse its records.</p>
+        </div>
+        <div class="dataset-layout">
+          <nav id="dataset-list" class="dataset-list" aria-label="Prepared datasets"></nav>
+          <section id="dataset-detail" class="panel dataset-detail" aria-live="polite">
+            <p class="muted">Loading datasets…</p>
+          </section>
+        </div>
+      </section>
+
+                  <section class="section-block">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MLFLOW</p>
+            <h2>Run comparison</h2>
+          </div>
+          <p class="section-note">Select two or three runs to compare.</p>
+        </div>
+        <div class="panel results-panel">
+          <form id="compare-form" class="filter-bar">
+            <label class="filter-field">
+              <span>Run A</span>
+              <select id="compare-a"></select>
+            </label>
+            <label class="filter-field">
+              <span>Run B</span>
+              <select id="compare-b"></select>
+            </label>
+            <label class="filter-field">
+              <span>Run C (optional)</span>
+              <select id="compare-c"></select>
+            </label>
+            <button class="quiet-button" type="submit">Compare</button>
+          </form>
+          <div id="compare-result" class="compare-result">
+            <p class="muted">Select runs and press Compare.</p>
+          </div>
+        </div>
+      </section>
+
+<section class="section-block">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MLFLOW</p>
+            <h2>Traces</h2>
+          </div>
+          <p class="section-note">Search recorded LLM traces.</p>
+        </div>
+        <div class="panel results-panel">
+          <form id="trace-filters" class="filter-bar">
+            <label class="filter-field">
+              <span>Search text</span>
+              <input id="trace-search" name="search" type="search" placeholder="e.g. timeout" autocomplete="off">
+            </label>
+            <label class="filter-field">
+              <span>Status</span>
+              <select id="trace-status" name="status">
+                <option value="">Any</option>
+                <option value="OK">OK</option>
+                <option value="ERROR">Error</option>
+                <option value="IN_PROGRESS">In progress</option>
+              </select>
+            </label>
+            <label class="filter-field">
+              <span>Min latency (ms)</span>
+              <input id="trace-min-latency" name="min_latency_ms" type="number" min="0" placeholder="Any">
+            </label>
+            <label class="filter-field">
+              <span>Span type</span>
+              <select id="trace-span-type" name="span_type">
+                <option value="">Any</option>
+                <option>LLM</option>
+                <option>CHAT_MODEL</option>
+                <option>CHAIN</option>
+                <option>AGENT</option>
+                <option>TOOL</option>
+                <option>RETRIEVER</option>
+                <option>EMBEDDING</option>
+                <option>EVALUATOR</option>
+              </select>
+            </label>
+            <button class="quiet-button" type="submit">Apply</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Trace</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Started</th>
+                  <th scope="col">Latency</th>
+                  <th scope="col">Spans</th>
+                  <th scope="col">Tokens</th>
+                </tr>
+              </thead>
+              <tbody id="trace-rows">
+                <tr><td class="empty-cell" colspan="6">Loading traces...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="trace-pager">
+            <button id="trace-prev" class="quiet-button" type="button">Previous</button>
+            <span id="trace-page-note" class="muted"></span>
+            <button id="trace-next" class="quiet-button" type="button">Next</button>
+          </div>
+          <section id="trace-detail" class="run-detail" aria-live="polite">
+            <p class="muted">Select a trace to view its spans and timing.</p>
+          </section>
+        </div>
+      </section>
+
+<section class="section-block">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MLFLOW</p>
+            <h2>Evaluation results</h2>
+          </div>
+          <button id="refresh-runs" class="quiet-button" type="button">Refresh</button>
+        </div>
+        <div class="panel results-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Run</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Started</th>
+                  <th scope="col">Metrics</th>
+                </tr>
+              </thead>
+              <tbody id="run-rows">
+                <tr><td class="empty-cell" colspan="4">Loading runs…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <section id="run-detail" class="run-detail" aria-live="polite">
+            <p class="muted">Select a run to view its metrics and parameters.</p>
+          </section>
+          <section id="run-cases" class="run-detail" aria-live="polite">
+            <p class="muted">Select a run to view its per-case results.</p>
+          </section>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>AI Evaluation Project</span>
+        <span>Evaluation data and run metrics are read from the project files and MLflow.</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
