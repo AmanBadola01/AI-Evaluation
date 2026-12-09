@@ -146,7 +146,7 @@
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Trace</th>
+                  <th scope="col">Question</th>
                   <th scope="col">Status</th>
                   <th scope="col">Started</th>
                   <th scope="col">Latency</th>
@@ -164,44 +164,20 @@
             <span id="trace-page-note" class="muted"></span>
             <button id="trace-next" class="quiet-button" type="button">Next</button>
           </div>
-          <section id="trace-detail" class="run-detail" aria-live="polite">
-            <p class="muted">Select a trace to view its spans and timing.</p>
-          </section>
         </div>
       </section>
 
-<section class="section-block">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">MLFLOW</p>
-            <h2>Evaluation results</h2>
+
+
+      <div id="trace-modal" class="modal-overlay" hidden>
+        <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="trace-modal-title">
+          <div class="modal-head">
+            <h3 id="trace-modal-title">Trace details</h3>
+            <button id="trace-modal-close" class="quiet-button" type="button">Close</button>
           </div>
-          <button id="refresh-runs" class="quiet-button" type="button">Refresh</button>
+          <div id="trace-modal-body" class="modal-body"></div>
         </div>
-        <div class="panel results-panel">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Run</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Started</th>
-                  <th scope="col">Metrics</th>
-                </tr>
-              </thead>
-              <tbody id="run-rows">
-                <tr><td class="empty-cell" colspan="4">Loading runs…</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <section id="run-detail" class="run-detail" aria-live="polite">
-            <p class="muted">Select a run to view its metrics and parameters.</p>
-          </section>
-          <section id="run-cases" class="run-detail" aria-live="polite">
-            <p class="muted">Select a run to view its per-case results.</p>
-          </section>
-        </div>
-      </section>
+      </div>
 
       <footer class="footer">
         <span>AI Evaluation Project</span>

@@ -12,25 +12,6 @@
     return `${text.slice(0, maxLength - 1)}…`;
   }
 
-  function payloadText(payload, maxLength) {
-    if (payload == null || payload === "") return "—";
-    if (typeof payload === "string") return truncateText(payload, maxLength);
-    if (typeof payload === "object" && !Array.isArray(payload)) {
-      const question = payload.question ?? payload.input;
-      if (typeof question === "string" && question) return truncateText(question, maxLength);
-    }
-    try {
-      return truncateText(JSON.stringify(payload), maxLength);
-    } catch {
-      return "—";
-    }
-  }
-
-  function formatLatencyMs(value) {
-    if (typeof value !== "number" || !Number.isFinite(value)) return "—";
-    return `${formatMetric(value)} ms`;
-  }
-
   /* Latency overview card */
 
   async function loadLatency() {
@@ -47,95 +28,6 @@
       note.textContent = "Latency is unavailable.";
     }
   }
-
-  /* Per-case results for the selected run */
-
-  function assessmentCell(item) {
-    const cell = document.createElement("td");
-    if (item == null) {
-      cell.textContent = "—";
-      return cell;
-    }
-    const value = item.value;
-    if (typeof value === "boolean") {
-      const pill = document.createElement("span");
-      pill.className = `status-pill ${value ? "ok" : "error"}`;
-      pill.textContent = value ? "pass" : "fail";
-      cell.append(pill);
-    } else if (typeof value === "number") {
-      cell.textContent = formatMetric(value);
-    } else {
-      cell.textContent = String(value ?? "—");
-    }
-    if (item.rationale) cell.title = String(item.rationale);
-    return cell;
-  }
-
-  async function loadCases(run) {
-    const panel = byId("run-cases");
-    panel.replaceChildren();
-    const title = document.createElement("h3");
-    title.textContent = `Per-case results — ${run.run_name || run.run_id}`;
-    panel.append(title);
-    try {
-      const url = `/api/dashboard/runs/${encodeURIComponent(run.run_id)}/cases?limit=100`;
-      const result = await getJson(url);
-      const scorers = result.scorers || [];
-      if (scorers.length) {
-        const line = document.createElement("p");
-        line.className = "muted";
-        line.textContent = `Judges: ${scorers.join(", ")}`;
-        panel.append(line);
-      }
-      if (!result.cases.length) {
-        const note = document.createElement("p");
-        note.className = "muted";
-        note.textContent = "This run has no recorded per-case traces.";
-        panel.append(note);
-        return;
-      }
-      const wrap = document.createElement("div");
-      wrap.className = "table-wrap";
-      const table = document.createElement("table");
-      const thead = document.createElement("thead");
-      const header = document.createElement("tr");
-      ["Case", "Input", "Expected", "Output", ...scorers, "Latency"].forEach((label) => {
-        const th = document.createElement("th");
-        th.scope = "col";
-        th.textContent = label;
-        header.append(th);
-      });
-      thead.append(header);
-      const tbody = document.createElement("tbody");
-      result.cases.forEach((item, index) => {
-        const row = document.createElement("tr");
-        row.append(
-          textCell(item.name || `#${index + 1}`),
-          textCell(payloadText(item.inputs, 120), "long-text"),
-          textCell(payloadText(item.expected, 120), "long-text"),
-          textCell(payloadText(item.outputs, 120), "long-text"),
-        );
-        scorers.forEach((name) => {
-          const found = (item.assessments || []).find((entry) => entry.name === name);
-          row.append(assessmentCell(found));
-        });
-        row.append(textCell(formatLatencyMs(item.latency_ms)));
-        tbody.append(row);
-      });
-      table.append(thead, tbody);
-      wrap.append(table);
-      panel.append(wrap);
-    } catch (error) {
-      const note = document.createElement("p");
-      note.className = "muted";
-      note.textContent = `Could not load per-case results: ${error.message}`;
-      panel.append(note);
-    }
-  }
-
-  document.addEventListener("eval:run-selected", (event) => {
-    if (event.detail) loadCases(event.detail);
-  });
 
   /* Run comparison */
 

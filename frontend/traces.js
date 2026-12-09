@@ -8,7 +8,6 @@
 
   const traceState = {
     rows: [],
-    selectedTraceId: null,
     pageTokens: [null],
     pageIndex: 0,
     hasMore: false,
@@ -36,6 +35,20 @@
     const text = value == null ? "" : String(value);
     if (text.length <= maxLength) return text;
     return `${text.slice(0, maxLength - 1)}…`;
+  }
+
+  function questionPreview(trace) {
+    const preview = trace.request_preview;
+    if (typeof preview === "string" && preview.trim()) {
+      try {
+        const parsed = JSON.parse(preview);
+        const question = parsed && typeof parsed.question === "string" ? parsed.question.trim() : "";
+        if (question) return question;
+      } catch {
+        return preview.trim();
+      }
+    }
+    return trace.name || shortTraceId(trace.trace_id);
   }
 
   function currentFilters() {
@@ -91,11 +104,11 @@
       row.className = "run-row";
       row.tabIndex = 0;
       row.setAttribute("role", "button");
-      row.setAttribute("aria-selected", String(trace.trace_id === traceState.selectedTraceId));
       const name = document.createElement("td");
       name.className = "run-name";
-      name.textContent = trace.name || shortTraceId(trace.trace_id);
-      name.title = trace.trace_id || "";
+      const question = questionPreview(trace);
+      name.textContent = truncateText(question, 80);
+      name.title = question;
       const status = document.createElement("td");
       const pill = document.createElement("span");
       pill.className = `status-pill ${String(trace.status || "").toLowerCase()}`;
@@ -109,144 +122,15 @@
         textCell(trace.span_count ?? "—"),
         textCell(formatTokens(trace.total_tokens)),
       );
-      row.addEventListener("click", () => selectTrace(trace.trace_id));
+      row.addEventListener("click", () => openTraceModal(trace.trace_id));
       row.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          selectTrace(trace.trace_id);
+          openTraceModal(trace.trace_id);
         }
       });
       tbody.append(row);
     });
-  }
-
-  function renderMetricCards(panel, entries) {
-    const grid = document.createElement("div");
-    grid.className = "metric-grid";
-    entries.forEach(([label, value]) => {
-      const card = document.createElement("div");
-      card.className = "metric-card";
-      const name = document.createElement("span");
-      name.textContent = label;
-      const amount = document.createElement("strong");
-      amount.textContent = value;
-      card.append(name, amount);
-      grid.append(card);
-    });
-    panel.append(grid);
-  }
-
-  function renderDefinitionList(panel, heading, entries) {
-    if (!entries.length) return;
-    const title = document.createElement("h4");
-    title.className = "detail-subhead";
-    title.textContent = heading;
-    const list = document.createElement("dl");
-    list.className = "params";
-    entries.forEach(([term, value]) => {
-      const wrap = document.createElement("div");
-      const name = document.createElement("dt");
-      name.textContent = term;
-      const data = document.createElement("dd");
-      data.textContent = value;
-      wrap.append(name, data);
-      list.append(wrap);
-    });
-    panel.append(title, list);
-  }
-
-  function renderSpanItem(span) {
-    const item = document.createElement("article");
-    item.className = "span-item";
-    const head = document.createElement("div");
-    head.className = "span-head";
-    const name = document.createElement("strong");
-    name.textContent = span.name || span.span_id || "span";
-    const meta = document.createElement("span");
-    meta.className = "span-meta";
-    const parts = [span.span_type, span.model, formatLatency(span.latency_ms)]
-      .filter((part) => part && part !== "—");
-    meta.textContent = parts.join(" · ") || "—";
-    const pill = document.createElement("span");
-    pill.className = `status-pill ${String(span.status || "").toLowerCase()}`;
-    pill.textContent = String(span.status || "unknown").toLowerCase();
-    head.append(name, meta, pill);
-    item.append(head);
-
-    const usage = span.usage || {};
-    const usageParts = [];
-    if (usage.total_tokens != null) usageParts.push(`${formatTokens(usage.total_tokens)} tokens`);
-    if (usage.cost != null) usageParts.push(`cost ${formatMetric(usage.cost)}`);
-    if (usageParts.length) {
-      const usageLine = document.createElement("p");
-      usageLine.className = "span-meta";
-      usageLine.textContent = usageParts.join(" · ");
-      item.append(usageLine);
-    }
-
-    [["Input", span.inputs], ["Output", span.outputs]].forEach(([label, payload]) => {
-      if (payload == null || payload === "") return;
-      const text = typeof payload === "string" ? payload : JSON.stringify(payload);
-      const block = document.createElement("pre");
-      block.className = "span-payload";
-      block.textContent = `${label}: ${truncateText(text, 600)}`;
-      item.append(block);
-    });
-    return item;
-  }
-
-  function renderTraceDetail(trace) {
-    const panel = byId("trace-detail");
-    panel.replaceChildren();
-    if (!trace) {
-      const note = document.createElement("p");
-      note.className = "muted";
-      note.textContent = "Select a trace to view its spans and timing.";
-      panel.append(note);
-      return;
-    }
-
-    const title = document.createElement("h3");
-    title.textContent = trace.name || shortTraceId(trace.trace_id);
-    title.title = trace.trace_id || "";
-    panel.append(title);
-
-    renderMetricCards(panel, [
-      ["Latency", formatLatency(trace.execution_time_ms)],
-      ["Spans", trace.span_count ?? "—"],
-      ["Input tokens", formatTokens(trace.input_tokens)],
-      ["Output tokens", formatTokens(trace.output_tokens)],
-      ["Est. cost", trace.cost == null ? "—" : formatMetric(trace.cost)],
-    ]);
-
-    const metaEntries = [
-      ["Trace ID", trace.trace_id || "—"],
-      ["Status", String(trace.status || "—")],
-      ["Started", formatDate(trace.request_time)],
-    ];
-    if (trace.request_preview) metaEntries.push(["Request", truncateText(trace.request_preview, 200)]);
-    if (trace.response_preview) metaEntries.push(["Response", truncateText(trace.response_preview, 200)]);
-    renderDefinitionList(panel, "Overview", metaEntries);
-
-    const spans = trace.spans || [];
-    if (spans.length) {
-      const heading = document.createElement("h4");
-      heading.className = "detail-subhead";
-      heading.textContent = `Spans (${spans.length})`;
-      panel.append(heading);
-      spans.forEach((span) => panel.append(renderSpanItem(span)));
-    }
-  }
-
-  async function selectTrace(traceId) {
-    traceState.selectedTraceId = traceId;
-    renderTraceRows();
-    try {
-      const trace = await getJson(`/api/dashboard/traces/${encodeURIComponent(traceId)}`);
-      renderTraceDetail(trace);
-    } catch (error) {
-      byId("trace-detail").textContent = `Could not load trace details: ${error.message}`;
-    }
   }
 
   async function loadTraces() {
@@ -259,11 +143,8 @@
       if (result.next_page_token) {
         traceState.pageTokens[traceState.pageIndex + 1] = result.next_page_token;
       }
-      traceState.selectedTraceId = traceState.rows[0]?.trace_id || null;
       renderTraceRows();
       updatePager();
-      if (traceState.selectedTraceId) await selectTrace(traceState.selectedTraceId);
-      else renderTraceDetail(null);
     } catch (error) {
       tbody.replaceChildren();
       const row = document.createElement("tr");
@@ -273,7 +154,6 @@
       cell.textContent = `Could not load MLflow traces: ${error.message}`;
       row.append(cell);
       tbody.append(row);
-      renderTraceDetail(null);
     }
   }
 
@@ -297,6 +177,245 @@
     if (!traceState.hasMore) return;
     traceState.pageIndex += 1;
     loadTraces();
+  });
+
+  function rootSpanOf(spans) {
+    const list = spans || [];
+    return list.find((span) => !span.parent_id) || list[0] || null;
+  }
+
+  function spanText(payload) {
+    if (payload == null || payload === "") return "";
+    if (typeof payload === "string") return payload;
+    try {
+      return JSON.stringify(payload, null, 2);
+    } catch {
+      return String(payload);
+    }
+  }
+
+  function outermostLlmUsage(spans) {
+    const list = spans || [];
+    const start = list.find((span) => !span.parent_id) || list[0];
+    const queue = start ? [start] : [];
+    const seen = new Set();
+    while (queue.length) {
+      const span = queue.shift();
+      if (!span || seen.has(span.span_id)) continue;
+      seen.add(span.span_id);
+      const usage = span.usage || {};
+      if (span.span_type === "LLM" && usage.total_tokens != null) return usage;
+      list.forEach((child) => {
+        if (child.parent_id && child.parent_id === span.span_id) queue.push(child);
+      });
+    }
+    const fallback = list.map((span) => span.usage).find((usage) => usage && usage.total_tokens != null);
+    return fallback || {};
+  }
+
+  function qaBlock(label, text) {
+    const wrap = document.createElement("div");
+    wrap.className = "qa-block";
+    const caption = document.createElement("span");
+    caption.className = "qa-label";
+    caption.textContent = label;
+    const block = document.createElement("pre");
+    block.className = "span-payload";
+    block.textContent = text || "—";
+    wrap.append(caption, block);
+    return wrap;
+  }
+
+  function modalSubhead(text) {
+    const heading = document.createElement("h4");
+    heading.className = "detail-subhead";
+    heading.textContent = text;
+    return heading;
+  }
+
+  function renderTraceModal(trace, latency) {
+    const body = byId("trace-modal-body");
+    body.replaceChildren();
+    byId("trace-modal-title").textContent = truncateText(questionPreview(trace), 60);
+
+    const spans = trace.spans || [];
+    const root = rootSpanOf(spans);
+    const rootInputs = (root && root.inputs) || {};
+    const question = typeof rootInputs.question === "string" && rootInputs.question
+      ? rootInputs.question : questionPreview(trace);
+    const context = typeof rootInputs.context === "string" ? rootInputs.context : "";
+    const actual = root ? spanText(root.outputs) : "";
+    const entries = (trace.assessments || []).filter((entry) => entry && entry.name);
+    const expected = entries.find((entry) => entry.name === "expected_response");
+    const usage = outermostLlmUsage(spans);
+    const model = (spans.find((span) => span.model) || {}).model || "—";
+
+    const grid = document.createElement("div");
+    grid.className = "metric-grid";
+    grid.style.marginTop = "14px";
+    [
+      ["Latency", formatLatency(trace.execution_time_ms)],
+      ["Input tokens", formatTokens(usage.input_tokens)],
+      ["Output tokens", formatTokens(usage.output_tokens)],
+      ["Total tokens", formatTokens(usage.total_tokens)],
+      ["Est. cost", trace.cost == null ? "Not recorded" : formatMetric(trace.cost)],
+      ["Spans", trace.span_count ?? spans.length],
+    ].forEach(([label, value]) => {
+      const card = document.createElement("div");
+      card.className = "metric-card";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const amount = document.createElement("strong");
+      amount.textContent = String(value);
+      card.append(name, amount);
+      grid.append(card);
+    });
+    body.append(grid);
+
+    body.append(modalSubhead("Request"));
+    const facts = document.createElement("dl");
+    facts.className = "params";
+    facts.style.marginTop = "6px";
+    [
+      ["Model", model],
+      ["Status", String(trace.status || "—")],
+      ["Started", formatDate(trace.request_time)],
+      ["Trace ID", shortTraceId(trace.trace_id)],
+    ].forEach(([term, value]) => {
+      const wrap = document.createElement("div");
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      if (term === "Trace ID") dd.title = trace.trace_id || "";
+      wrap.append(dt, dd);
+      facts.append(wrap);
+    });
+    body.append(facts);
+
+    body.append(modalSubhead("Question & answer"));
+    body.append(qaBlock("Question", question));
+    if (context) body.append(qaBlock("Context", context));
+    body.append(qaBlock("Expected answer", expected ? spanText(expected.value) : "Not recorded for this trace."));
+    body.append(qaBlock("Actual answer", actual || "—"));
+    renderTraceModalExtra(body, trace, latency, spans, entries);
+  }
+
+  function renderTraceModalExtra(body, trace, latency, spans, entries) {
+    const judges = entries.filter((entry) => entry.name !== "expected_response");
+    if (judges.length) {
+      body.append(modalSubhead("Judge scores"));
+      judges.forEach((entry) => {
+        const line = document.createElement("div");
+        line.className = "judge-line";
+        const pill = document.createElement("span");
+        const pass = entry.value === true || entry.value === 1;
+        if (typeof entry.value === "boolean" || entry.value === 1 || entry.value === 0) {
+          pill.className = `status-pill ${pass ? "ok" : "error"}`;
+          pill.textContent = pass ? "pass" : "fail";
+        } else {
+          pill.className = "status-pill";
+          pill.textContent = formatMetric(entry.value);
+        }
+        const name = document.createElement("strong");
+        name.textContent = entry.name;
+        line.append(name, pill);
+        if (entry.rationale) {
+          const why = document.createElement("span");
+          why.className = "muted";
+          why.textContent = String(entry.rationale);
+          line.append(why);
+        }
+        body.append(line);
+      });
+    }
+
+    body.append(modalSubhead("Latency context"));
+    const contextLine = document.createElement("p");
+    contextLine.className = "muted";
+    contextLine.style.margin = "4px 0 0";
+    if (latency && latency.p50 != null) {
+      const parts = [`P50 ${formatLatency(latency.p50)}`];
+      if (latency.p90 != null) parts.push(`P90 ${formatLatency(latency.p90)}`);
+      if (latency.p95 != null) parts.push(`P95 ${formatLatency(latency.p95)}`);
+      contextLine.textContent = `This call ${formatLatency(trace.execution_time_ms)} · Overall ${parts.join(" · ")} across ${formatNumber(latency.count || 0)} traces`;
+    } else {
+      contextLine.textContent = `This call ${formatLatency(trace.execution_time_ms)} · Overall percentiles unavailable.`;
+    }
+    body.append(contextLine);
+
+    if (spans.length) {
+      body.append(modalSubhead(`Spans (${spans.length})`));
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const header = document.createElement("tr");
+      ["Span", "Type", "Model", "Latency"].forEach((label) => {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        header.append(th);
+      });
+      thead.append(header);
+      const tbody = document.createElement("tbody");
+      spans.forEach((span) => {
+        const row = document.createElement("tr");
+        const nameCell = document.createElement("td");
+        nameCell.className = "run-name";
+        nameCell.textContent = span.name || span.span_id || "span";
+        row.append(
+          nameCell,
+          textCell(span.span_type || "—"),
+          textCell(span.model || "—"),
+          textCell(formatLatency(span.latency_ms)),
+        );
+        tbody.append(row);
+      });
+      table.append(thead, tbody);
+      wrap.append(table);
+      body.append(wrap);
+    }
+  }
+
+  async function openTraceModal(traceId) {
+    const overlay = byId("trace-modal");
+    const body = byId("trace-modal-body");
+    overlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    byId("trace-modal-title").textContent = "Trace details";
+    body.replaceChildren();
+    const loading = document.createElement("p");
+    loading.className = "muted";
+    loading.textContent = "Loading trace…";
+    body.append(loading);
+    try {
+      const [trace, latency] = await Promise.all([
+        getJson(`/api/dashboard/traces/${encodeURIComponent(traceId)}`),
+        getJson("/api/dashboard/latency").catch(() => null),
+      ]);
+      renderTraceModal(trace, latency);
+    } catch (error) {
+      body.replaceChildren();
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = `Could not load trace details: ${error.message}`;
+      body.append(note);
+    }
+  }
+
+  function closeTraceModal() {
+    byId("trace-modal").hidden = true;
+    document.body.style.overflow = "";
+    byId("trace-modal-body").replaceChildren();
+  }
+
+  byId("trace-modal-close").addEventListener("click", closeTraceModal);
+  byId("trace-modal").addEventListener("click", (event) => {
+    if (event.target === byId("trace-modal")) closeTraceModal();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !byId("trace-modal").hidden) closeTraceModal();
   });
 
   loadTraces();
